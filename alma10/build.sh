@@ -1,7 +1,7 @@
 #!/bin/bash
 
 IMAGE_NAME="bootc-alma10-base"
-REGISTRY="myregistry/bootc"
+REGISTRY="localhost/bootc"
 
 time podman build --runtime-flag debug \
        --security-opt=label=disable \

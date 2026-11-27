@@ -1,7 +1,7 @@
 #!/bin/bash
 
 IMAGE_NAME="bootc-alma9-gnome-hermes"
-REGISTRY=myregistry/bootc"
+REGISTRY=localhost/bootc"
 
 time podman build \
        --security-opt=label=disable \

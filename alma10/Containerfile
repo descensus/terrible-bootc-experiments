@@ -13,6 +13,7 @@ RUN dnf install -y \
     tmux \
     vim \
     firewalld \
+    lvm2 \
     cloud-utils-growpart \
     && dnf clean all
 

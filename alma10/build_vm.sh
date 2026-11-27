@@ -1,7 +1,7 @@
 #!/bin/sh
 
 IMAGE_NAME="bootc-alma10-base"
-REGISTRY="myregistry/bootc"
+REGISTRY="localhost/bootc"
 
 time podman run \
     --rm \

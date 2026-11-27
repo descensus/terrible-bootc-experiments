@@ -1,7 +1,7 @@
 #!/bin/bash
 
 IMAGE_NAME="bootc-alma9-gnome"
-REGISTRY="myregistry/bootc"
+REGISTRY="localhost/bootc"
 
 time podman run \
     --rm \

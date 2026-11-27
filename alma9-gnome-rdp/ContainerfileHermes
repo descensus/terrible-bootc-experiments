@@ -1,4 +1,4 @@
-FROM myregistry/bootc/bootc-alma9-gnome:latest
+FROM localhost/bootc/bootc-alma9-gnome:latest
 
 RUN dnf --refresh update -y
 RUN dnf install -y libatomic python3-pip xrdp
