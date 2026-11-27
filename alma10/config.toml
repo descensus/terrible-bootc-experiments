@@ -1,0 +1,30 @@
+[[customizations.user]]
+name = "peon"
+groups = ["wheel"]
+key = "sk-ssh-..."
+
+[[customizations.disk.partitions]]
+type = "lvm"
+name = "mainvg"
+minsize = "20 GiB"
+
+[[customizations.disk.partitions.logical_volumes]]
+name = "lv_system"
+mountpoint = "/"
+label = "root"
+fs_type = "xfs"
+minsize = "5 GiB"
+
+[[customizations.disk.partitions.logical_volumes]]
+name = "lv_home"
+mountpoint = "/home"
+label = "home"
+fs_type = "xfs"
+minsize = "2 GiB"
+
+[[customizations.disk.partitions.logical_volumes]]
+name = "lv_opt"
+mountpoint = "/opt"
+label = "opt"
+fs_type = "xfs"
+minsize = "2 GiB"

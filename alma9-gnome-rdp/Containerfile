@@ -1,0 +1,66 @@
+FROM quay.io/almalinuxorg/9-base:9 as repos
+FROM quay.io/centos-bootc/centos-bootc:stream9 as imagectl
+
+# --- Stage 1: build a clean base rootfs ---
+FROM quay.io/almalinuxorg/9-base:9 as builder
+RUN dnf install -y rpm-ostree ostree && dnf clean all
+
+COPY --from=imagectl /usr/share/doc/bootc-base-imagectl/ /usr/share/doc/bootc-base-imagectl/
+COPY --from=imagectl /usr/libexec/bootc-base-imagectl /usr/libexec/bootc-base-imagectl
+RUN chmod +x /usr/libexec/bootc-base-imagectl
+
+RUN rm -rf /etc/yum.repos.d/*
+COPY --from=repos /etc/yum.repos.d/*.repo /etc/yum.repos.d/
+COPY --from=repos /etc/pki/rpm-gpg/RPM-GPG-KEY-AlmaLinux-9 /etc/pki/rpm-gpg/
+COPY almalinux-9.yaml /usr/share/doc/bootc-base-imagectl/manifests/
+
+RUN /usr/libexec/bootc-base-imagectl build-rootfs --reinject --manifest=almalinux-9 /target-rootfs
+
+# --- Stage 2: the bootable base image ---
+FROM scratch as base
+COPY --from=builder /target-rootfs/ /
+LABEL containers.bootc 1
+LABEL ostree.bootable 1
+LABEL org.opencontainers.image.vendor AlmaLinux OS Foundation
+ENV container=oci
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]
+
+# --- Stage 3: your customizations ---
+FROM base
+
+RUN dnf install -y epel-release
+RUN dnf config-manager --set-enabled crb
+
+RUN dnf install -y podman systemd-container sudo tmux vim cloud-utils-growpart mkpasswd htop iotop gnome-tweaks
+RUN dnf groupinstall -y "Server with GUI"
+RUN systemctl set-default graphical.target
+RUN dnf install -y firefox git
+
+
+RUN dnf install -y bind-utils whois openscap-utils scap-security-guide
+# Remove some uneeded tools and kde bloat 
+#RUN dnf remove -y sg3_utils iwlwifi* hyperv-daemons minicom* cockpit* tcpdump iscsi* rpmfusion* *wireless*firmware* *audio*firmware* bluez linux-firmware
+#RUN dnf -y remove kdeconnectd konsole plasma-discover* upower
+RUN echo "======= DEBLOAT ======="
+RUN dnf remove -y cheese
+#RUN dnf remove -y sg3_utils iwlwifi* hyperv-daemons minicom* cockpit* tcpdump iscsi* rpmfusion* *firmware* *firmware* bluez linux-firmware nano WALinuxAgent* libnvme microcode_ctl clevis btrfs-* nfs-* ssd* ncurses sos-* stalld samba*
+
+RUN dnf install -y lvm2
+RUN echo "======= DEBLOATED ======="
+# Install XRDP
+RUN dnf install -y xrdp xorgxrdp
+RUN systemctl enable xrdp
+RUN firewall-offline-cmd --zone=public --add-service=rdp
+# Remove firmware
+RUN rpm -qa '*-firmware' linux-firmware-whence microcode_ctl \
+    | xargs -r rpm -e --nodeps
+# Make sure we have some guest tools around
+RUN dnf -y install qemu-guest-agent open-vm-tools open-vm-tools-desktop spice-vdagent
+RUN systemctl enable qemu-guest-agent
+
+RUN dnf clean all
+RUN rm -f /var/log/cups/* /var/log/dnf*
+
+
+RUN bootc container lint  --skip var-tmpfiles

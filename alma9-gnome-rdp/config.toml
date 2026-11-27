@@ -1,0 +1,58 @@
+[[customizations.user]]
+name = "peon"
+groups = ["wheel"]
+key = "sk-ssh-...."
+
+[[customizations.disk.partitions]]
+type = "lvm"
+name = "vg_sys"
+minsize = "20 GiB"
+
+[[customizations.disk.partitions.logical_volumes]]
+name = "lv_system"
+mountpoint = "/"
+label = "root"
+fs_type = "xfs"
+minsize = "5 GiB"
+
+######
+[[customizations.disk.partitions.logical_volumes]]
+name = "lv_opt"
+mountpoint = "/opt"
+label = "opt"
+fs_type = "xfs"
+minsize = "10 GiB"
+
+#[[customizations.disk.partitions.logical_volumes]]
+#mountpoint = "/var"
+#name = "lv_var"
+#label = "var"
+#fs_type = "xfs"
+#size = 3221225472
+#minsize = 3221225472
+
+
+[[customizations.disk.partitions.logical_volumes]]
+mountpoint = "/var/log"
+name = "lv_var_log"
+label = "var_log"
+fs_type = "xfs"
+size = 1073741824
+minsize = 1073741824
+
+
+[[customizations.disk.partitions.logical_volumes]]
+mountpoint = "/var/log/audit"
+name = "lv_var_audit"
+label = "audit"
+fs_type = "xfs"
+size = 10737418240
+minsize = 10737418240
+
+
+[[customizations.disk.partitions.logical_volumes]]
+mountpoint = "/var/tmp"
+name = "lv_var_tmp"
+label = "var_tmp"
+fs_type = "xfs"
+minsize = 1073741824

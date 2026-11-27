@@ -1,0 +1,10 @@
+FROM myregistry/bootc/bootc-alma9-gnome:latest
+
+RUN dnf --refresh update -y
+RUN dnf install -y libatomic python3-pip xrdp
+RUN dnf remove -y nano
+RUN dnf clean all
+RUN rm -f /etc/yum.repos.d/*
+RUN rpm -e --nodeps dnf yum 
+RUN rm -f /var/log/cups/* /var/log/dnf*
+RUN bootc container lint  --skip var-tmpfiles

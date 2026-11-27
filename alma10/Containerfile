@@ -1,0 +1,58 @@
+FROM quay.io/almalinuxorg/10-base:10 as repos
+FROM quay.io/centos-bootc/centos-bootc:stream10 as imagectl
+FROM quay.io/almalinuxorg/10-kitten-base:10-kitten as builder
+
+RUN dnf update -y
+RUN dnf install -y \
+    podman \
+    bootc \
+    ostree \
+    rpm-ostree \
+    mkpasswd \
+    sudo \
+    tmux \
+    vim \
+    firewalld \
+    cloud-utils-growpart \
+    && dnf clean all
+
+RUN pass=$(mkpasswd --method=SHA-512 --rounds=4096 lol) && useradd -m -G wheel lol -p $pass
+RUN echo "%wheel        ALL=(ALL)       NOPASSWD: ALL" > /etc/sudoers.d/wheel-sudo
+
+RUN dnf update -y
+
+COPY --from=imagectl /usr/share/doc/bootc-base-imagectl/ /usr/share/doc/bootc-base-imagectl/
+COPY --from=imagectl /usr/libexec/bootc-base-imagectl /usr/libexec/bootc-base-imagectl
+RUN chmod +x /usr/libexec/bootc-base-imagectl
+
+RUN rm -rf /etc/yum.repos.d/*
+
+COPY --from=repos /etc/yum.repos.d/*.repo /etc/yum.repos.d/
+
+COPY --from=repos /etc/pki/rpm-gpg/RPM-GPG-KEY-AlmaLinux-10 /etc/pki/rpm-gpg
+
+COPY almalinux-10.yaml /usr/share/doc/bootc-base-imagectl/manifests/
+
+RUN /usr/libexec/bootc-base-imagectl build-rootfs --reinject --manifest=almalinux-10 /target-rootfs
+
+
+###
+
+FROM scratch
+
+COPY --from=builder /target-rootfs/ /
+
+LABEL containers.bootc 1
+LABEL ostree.bootable 1
+LABEL org.opencontainers.image.vendor AlmaLinux OS Foundation
+LABEL org.opencontainers.image.description AlmaLinux Bootable Container Image
+RUN echo "======= DEBLOAT ======="
+RUN dnf remove -y sg3_utils iwlwifi* hyperv-daemons minicom* cockpit* tcpdump iscsi* rpmfusion* *firmware* *firmware* bluez linux-firmware nano WALinuxAgent* libnvme microcode_ctl clevis btrfs-* nfs-* ssd* ncurses sos-* stalld samba*
+
+RUN echo "======= DEBLOATED ======="
+
+#RUN bootc container lint --fatal-warnings
+RUN bootc container lint
+
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]
